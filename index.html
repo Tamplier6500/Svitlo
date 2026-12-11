@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Затишок</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%231e293b'/><path d='M32 12c-8.8 0-16 7.2-16 16 0 5.8 3.1 10.9 7.8 13.7.9.5 1.5 1.5 1.6 2.5l.4 3.8h12.4l.4-3.8c.1-1 .7-2 1.6-2.5C44.9 38.9 48 33.8 48 28c0-8.8-7.2-16-16-16z' fill='%23facc15'/><rect x='26' y='50' width='12' height='4' rx='2' fill='%2394a3b8'/></svg>">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      transition: background 0.5s ease;
+      text-align: center;
+      padding: 20px;
+    }
+    body.on {
+      background: radial-gradient(circle at 50% 42%, #2e2611 0%, #0f172a 75%);
+    }
+    body.off {
+      background: #0b0f19;
+    }
+    .title {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin: 0 0 28px;
+      color: #e2e8f0;
+    }
+    .lamp-wrapper {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+    .spinner {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.08);
+      border-top-color: #38bdf8;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+    .lamp-wrapper.loading .spinner {
+      opacity: 1;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .lamp-svg {
+      width: 130px;
+      height: 130px;
+      transition: transform 0.4s ease, filter 0.4s ease;
+    }
+    .bulb-glass {
+      fill: #475569;
+      transition: fill 0.4s ease;
+    }
+    .bulb-filament {
+      stroke: #334155;
+      transition: stroke 0.4s ease;
+    }
+    .bulb-base {
+      fill: #64748b;
+    }
+    body.on .lamp-svg {
+      transform: scale(1.05);
+      filter: drop-shadow(0 0 35px rgba(250, 204, 21, 0.75))
+              drop-shadow(0 0 70px rgba(250, 204, 21, 0.35));
+    }
+    body.on .bulb-glass {
+      fill: #fde047;
+    }
+    body.on .bulb-filament {
+      stroke: #ffffff;
+    }
+    body.off .lamp-svg {
+      filter: none;
+    }
+    body.off .bulb-glass {
+      fill: #475569;
+    }
+    .status-text {
+      font-size: 2.3rem;
+      font-weight: 800;
+      margin: 0 0 8px;
+      letter-spacing: 0.5px;
+    }
+    body.on .status-text { color: #fde047; }
+    body.off .status-text { color: #94a3b8; }
+    .details {
+      font-size: 1rem;
+      color: #94a3b8;
+      margin: 0 0 28px;
+      min-height: 1.4em;
+    }
+    button {
+      padding: 13px 30px;
+      font-size: 1rem;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.15); }
+    button:active { transform: scale(0.97); }
+  </style>
+</head>
+<body>
+  <h1 class="title">Затишок</h1>
+
+  <div class="lamp-wrapper loading" id="lampBox">
+    <div class="spinner"></div>
+    <svg class="lamp-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path class="bulb-glass" d="M32 6C19.85 6 10 15.85 10 28C10 35.9 14.18 42.83 20.47 46.72C21.65 47.45 22.45 48.68 22.63 50.06L23 53H41L41.37 50.06C41.55 48.68 42.35 47.45 43.53 46.72C49.82 42.83 54 35.9 54 28C54 15.85 44.15 6 32 6Z"/>
+      <path class="bulb-filament" d="M27 42V31L30 34L32 31L34 34L37 31V42" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect class="bulb-base" x="24" y="54.5" width="16" height="3.2" rx="1.6"/>
+      <rect class="bulb-base" x="26.5" y="59" width="11" height="3" rx="1.5"/>
+    </svg>
+  </div>
+
+  <div class="status-text" id="status">Оновлення...</div>
+  <p class="details" id="details">Запит свіжих даних</p>
+  <button onclick="checkPower()">Оновити</button>
+
+  <script>
+    async function checkPower() {
+      const lampBox = document.getElementById('lampBox');
+      const statusEl = document.getElementById('status');
+      const detailsEl = document.getElementById('details');
+
+      lampBox.classList.add('loading');
+
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        const time = new Date(data.checkedAt).toLocaleTimeString('uk-UA', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+
+        if (data.online) {
+          document.body.className = 'on';
+          statusEl.textContent = 'СВІТЛО Є';
+        } else {
+          document.body.className = 'off';
+          statusEl.textContent = 'СВІТЛА НЕМАЄ';
+        }
+        detailsEl.textContent = `Оновлено о ${time}`;
+      } catch (e) {
+        document.body.className = '';
+        statusEl.textContent = 'Помилка';
+        detailsEl.textContent = e.message;
+      } finally {
+        lampBox.classList.remove('loading');
+      }
+    }
+
+    checkPower();
+    setInterval(checkPower, 30000);
+  </script>
+</body>
+</html>
