@@ -1,5 +1,5 @@
 module.exports = async function handler(req, res) {
-  res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=5');
+  res.setHeader('Cache-Control', 's-maxage=5, stale-while-revalidate=3');
 
   const redisUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const redisToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -15,7 +15,7 @@ module.exports = async function handler(req, res) {
     const diffSec = (Date.now() - lastSeen) / 1000;
 
     res.status(200).json({
-      online: lastSeen > 0 && diffSec < 90,
+      online: lastSeen > 0 && diffSec < 40,
       lastSeen: lastSeen ? new Date(lastSeen).toISOString() : null,
       checkedAt: new Date().toISOString()
     });
