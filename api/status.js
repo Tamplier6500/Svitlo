@@ -1,12 +1,16 @@
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=5');
 
+  const redisUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const redisToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+
   try {
-    const url = `${process.env.UPSTASH_REDIS_REST_URL}/get/last_seen`;
-    const r = await fetch(url, {
-      headers: { Authorization: `Bearer ${process.env.UPSTASH_REDIS_REST_TOKEN}` }
+    const r = await fetch(`${redisUrl}/get/last_seen`, {
+      headers: { Authorization: `Bearer ${redisToken}` }
     });
     const data = await r.json();
+    if (data.error) throw new Error(data.error);
+
     const lastSeen = Number(data.result || 0);
     const diffSec = (Date.now() - lastSeen) / 1000;
 
@@ -16,6 +20,6 @@ export default async function handler(req, res) {
       checkedAt: new Date().toISOString()
     });
   } catch (err) {
-    res.status(500).json({ error: 'Помилка бази даних' });
+    res.status(500).json({ error: `Помилка БД: ${err.message}` });
   }
-}
+};
